@@ -442,10 +442,6 @@ struct Protocol {
     // their own such constant, but we ensure that all such
     // constants have the same value.
 
-    static const unsigned int k_RDA_VALUE_MAX;
-    // Constant representing the maximum valid
-    // RemainingDeliveryAttempts counter value.
-
     static const unsigned int k_DEFAULT_SUBSCRIPTION_ID = 0;
     // Internal unique id in Configure request
 
@@ -997,11 +993,11 @@ struct OptionHeader {
     //
     // TypeSpecific content:
     // o e_SUB_QUEUE_INFOS: If *packed*, 'words' field will be reinterpreted as
-    //                      the RDA counter for the default SubQueueId.  Note
-    //                      that the options is only *packed* for non-fanout
-    //                      mode.  Else, 'TS' field will represent the size of
-    //                      each item in the SubQueueInfosArray encoded in the
-    //                      option content.
+    //                      the RdaInfo (counter and flags) of the default
+    //                      SubQueueId.  Note that the options is only
+    //                      *packed* for non-fanout mode.  Else, 'TS' field
+    //                      will represent the size of each item in the
+    //                      SubQueueInfosArray encoded in the option content.
     //
     // NOTE:
     //  o In order to preserve alignment, this struct can *NOT* be changed
