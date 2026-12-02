@@ -3756,20 +3756,33 @@ void BrokerSession::processAckEvent(const bmqp::Event& event)
     // Validate the whole event first, so that a malformed one is dropped
     // before any correlationId is removed below.
     bmqp::AckMessageIterator it;
-    event.loadAckMessageIterator(&it);
-    int rc = 0;
+    int                      rc = event.loadAckMessageIterator(&it);
+    if (BSLS_PERFORMANCEHINT_PREDICT_UNLIKELY(rc != 0)) {
+        BSLS_PERFORMANCEHINT_UNLIKELY_HINT;
+        BMQU_THROTTLEDACTION_THROTTLE(
+            d_throttledInvalidAckEvents,
+            BALL_LOG_ERROR_BLOCK {
+                BALL_LOG_OUTPUT_STREAM
+                    << id() << "Dropping invalid ACK event "
+                    << "[reason: 'Invalid AckIterator', rc: " << rc << "]\n";
+                it.dumpBlob(BALL_LOG_OUTPUT_STREAM);
+            });
+        return;  // RETURN
+    }
+
     while ((rc = it.next()) == 1) {
         // NOTHING
     }
 
     if (BSLS_PERFORMANCEHINT_PREDICT_UNLIKELY(rc < 0)) {
         BSLS_PERFORMANCEHINT_UNLIKELY_HINT;
-        BALL_LOG_ERROR_BLOCK
-        {
-            BALL_LOG_OUTPUT_STREAM << id() << "Dropping invalid ACK event "
-                                   << "[rc: " << rc << "]\n";
-            it.dumpBlob(BALL_LOG_OUTPUT_STREAM);
-        }
+        BMQU_THROTTLEDACTION_THROTTLE(
+            d_throttledInvalidAckEvents,
+            BALL_LOG_ERROR_BLOCK {
+                BALL_LOG_OUTPUT_STREAM << id() << "Dropping invalid ACK event "
+                                       << "[rc: " << rc << "]\n";
+                it.dumpBlob(BALL_LOG_OUTPUT_STREAM);
+            });
         return;  // RETURN
     }
 
@@ -5782,6 +5795,7 @@ BrokerSession::BrokerSession(
 , d_numPendingHostHealthRequests(0)
 , d_throttledFailedPostMessage(5000, 1)  // 1 log per 5s interval
 , d_throttledFailedAckMessages(3000, 1)  // 1 log per 3s interval
+, d_throttledInvalidAckEvents(3000, 1)   // 1 log per 3s interval
 , d_messageDumper(&d_queueManager,
                   &d_messageCorrelationIdContainer,
                   bufferFactory,
